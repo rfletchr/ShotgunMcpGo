@@ -702,9 +702,9 @@ func addTicketTools(s *minimcp.Server) {
 	editable := func(extra minimcp.Properties) minimcp.Properties {
 		props := minimcp.Properties{
 			"title":              text("Short summary"),
-			"description":        text("Full description (plain text)"),
+			"description":        text("Full description (GitHub Flavored Markdown)"),
 			"status":             text("Status code: wtg, opn, ip, rev or res (resolved). Codes can differ per project."),
-			"type":               text("Bug or Feature"),
+			"type":               text("Value of the type list; see sg_schema(\"Ticket\", [\"sg_ticket_type\"])"),
 			"priority":           text("1 to 5"),
 			"severity":           text("Value of the severity list; see sg_schema(\"Ticket\", [\"sg_severity\"])"),
 			"due_date":           text("YYYY-MM-DD"),
@@ -750,7 +750,7 @@ func addTicketTools(s *minimcp.Server) {
 
 	add("sg_ticket_reply",
 		"WRITES to ShotGrid, as the user: post a reply on a ticket's thread. Other people on the ticket can see it.",
-		minimcp.Properties{"ticket_id": number("Ticket id"), "content": text("Reply text")},
+		minimcp.Properties{"ticket_id": number("Ticket id"), "content": text("Reply text (GitHub Flavored Markdown)")},
 		[]string{"ticket_id", "content"}, handleTicketReply)
 
 	add("sg_ticket_delete",
