@@ -9,8 +9,11 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"mime"
 	"net/http"
+	"net/url"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -960,8 +963,30 @@ func buildServer() *minimcp.Dispatcher {
 		},
 	}, handleDocs)
 
+	addTicketTools(s)
+
 	s.Register(d)
 	return d
+}
+
+// guardHTTP keeps web pages from driving the server. A page open in a local
+// browser can POST to 127.0.0.1, so refuse foreign origins, and require a JSON
+// content type, which a browser cannot send cross-origin without a preflight.
+func guardHTTP(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if origin := r.Header.Get("Origin"); origin != "" {
+			u, err := url.Parse(origin)
+			if err != nil || !slices.Contains([]string{"localhost", "127.0.0.1", "::1"}, u.Hostname()) {
+				http.Error(w, "forbidden origin", http.StatusForbidden)
+				return
+			}
+		}
+		if mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); r.Method == http.MethodPost && mediaType != "application/json" {
+			http.Error(w, "content type must be application/json", http.StatusUnsupportedMediaType)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // ---------------------------------------------------------------------------
@@ -1003,7 +1028,7 @@ func main() {
 
 	if *useHTTP {
 		log.Printf("Starting HTTP server on %s", *addr)
-		if err := http.ListenAndServe(*addr, minimcp.NewHTTPHandler(d)); err != nil {
+		if err := http.ListenAndServe(*addr, guardHTTP(minimcp.NewHTTPHandler(d))); err != nil {
 			log.Fatal(err)
 		}
 		return

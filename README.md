@@ -30,8 +30,31 @@ This shouldn't however be an issue as you'll be running this in a controlled env
 | `sg_data_types(field_type?)` | Value types, formats, and ranges per field type |
 | `sg_docs_topics(id?, depth?)` | Browse the API documentation tree: children of `id` (top level if omitted), with sizes |
 | `sg_docs(id, recursive?)` | Return one documentation section by ID: its own text plus an index of its child sections |
+| `sg_ticket_list(...)` | List tickets; filter to mine, by status, project or title. Hides resolved ones by default |
+| `sg_ticket_get(ticket_id)` | One ticket with its full reply thread and attachment list |
+| `sg_ticket_create(title, ...)` | **Write.** Create a ticket, in the default project and assigned to you unless told otherwise |
+| `sg_ticket_update(ticket_id, ...)` | **Write.** Change ticket fields |
+| `sg_ticket_reply(ticket_id, content)` | **Write.** Post a reply |
+| `sg_ticket_attach(ticket_id, filename)` | **Write.** Upload a file from the export directory |
+| `sg_ticket_delete(ticket_id, title)` | **Write.** Delete a ticket; the title must match |
+| `sg_ticket_download(attachment_id)` | Save a ticket attachment into the export directory |
 
 Pass `project_id` to schema tools to get project-specific field configuration — required for accurate status values, which vary per pipeline.
+
+## Tickets
+
+Tickets are the only thing the server can write. Every write tool is tied to `Ticket` (or a
+reply or file on a ticket); there is no generic create, update or delete.
+
+Writes are made as `SG_USER_LOGIN` using ShotGrid's `sudo_as_login`: the server logs in with
+the script key and asks for a token that acts as you, so records carry your name and your
+permissions apply. No password is involved. Without `SG_USER_LOGIN` the write tools refuse to
+run. Reads keep using the plain script login.
+
+Be aware that the tickets-only limit is enforced by this server, not by ShotGrid: the token has
+your full permissions, and anyone with the script key can name any login. Anyone who can reach
+the HTTP port can also write tickets as you. Docker publishes it on `127.0.0.1` only, but that
+still includes other users of the same machine.
 
 ## Exporting large result sets to CSV
 
@@ -70,6 +93,8 @@ Credentials are read from environment variables:
 | `SG_SITE_URL` | Your ShotGrid site URL, e.g. `https://yoursite.shotgunstudio.com` |
 | `SG_SCRIPT_NAME` | API script name |
 | `SG_SCRIPT_KEY` | API script key |
+| `SG_USER_LOGIN` | Your ShotGrid login; ticket writes are made as this person. Unset = no writes |
+| `SG_TICKET_PROJECT_ID` | Project new tickets go to when none is named |
 | `SG_EXPORT_HOST_DIR` | Docker: existing absolute host directory for `sg_find_csv` output, mounted at `/exports` |
 | `SG_EXPORT_UID` / `SG_EXPORT_GID` | Docker: uid/gid the container runs as (default 1000), so exported files are owned by you |
 | `SG_EXPORT_DIR` | Directory the server writes exports to (default `/exports`). From source, set it to a real directory |
